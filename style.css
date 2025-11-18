@@ -1,0 +1,798 @@
+// ===== GLOBAL STATE =====
+let currentPage = 'home';
+let cart = [];
+let isAdmin = false;
+let isSubmitting = false; // Flag to prevent double submissions
+
+const ADMIN_PASSWORD = 'Eonna';
+
+// ===== INITIALIZE APP =====
+document.addEventListener('DOMContentLoaded', () => {
+    initializeNavigation();
+    initializeDefaultMenus();
+    loadMenus();
+    loadOrders();
+    loadReviews();
+    initializeOrderPage();
+    initializeAdminLogin();
+    initializeAdminDashboard();
+});
+
+// ===== NAVIGATION =====
+function initializeNavigation() {
+    const navLinks = document.querySelectorAll('.nav-link');
+    const navToggle = document.querySelector('.nav-toggle');
+    const navMenu = document.querySelector('.nav-menu');
+
+    navLinks.forEach(link => {
+        link.addEventListener('click', (e) => {
+            e.preventDefault();
+            const targetPage = link.getAttribute('href').substring(1);
+            navigateToPage(targetPage);
+            
+            // Close mobile menu
+            navMenu.classList.remove('active');
+        });
+    });
+
+    // Mobile toggle
+    if (navToggle) {
+        navToggle.addEventListener('click', () => {
+            navMenu.classList.toggle('active');
+        });
+    }
+}
+
+function navigateToPage(pageName) {
+    // Hide all pages
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+    });
+
+    // Show target page
+    const targetPage = document.getElementById(pageName);
+    if (targetPage) {
+        targetPage.classList.add('active');
+        currentPage = pageName;
+    }
+
+    // Update active nav link
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.classList.remove('active');
+        if (link.getAttribute('href') === `#${pageName}`) {
+            link.classList.add('active');
+        }
+    });
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ===== INITIALIZE DEFAULT MENUS =====
+async function initializeDefaultMenus() {
+    const menusSnapshot = await db.collection('menus').get();
+    
+    if (menusSnapshot.empty) {
+        const defaultMenus = [
+            {
+                name: 'Kebab Smoked Beef',
+                price: 15000,
+                description: 'Kebab lezat dengan daging smoked beef premium',
+                imageUrl: 'https://placehold.co/400x300/ff6b35/white?text=Kebab+Smoked+Beef'
+            },
+            {
+                name: 'Kebab Sosis',
+                price: 15000,
+                description: 'Kebab dengan sosis berkualitas tinggi',
+                imageUrl: 'https://placehold.co/400x300/f7931e/white?text=Kebab+Sosis'
+            },
+            {
+                name: 'Kebab Spesial',
+                price: 18000,
+                description: 'Kebab spesial dengan topping lengkap',
+                imageUrl: 'https://placehold.co/400x300/ff6b35/white?text=Kebab+Spesial'
+            }
+        ];
+
+        for (const menu of defaultMenus) {
+            await db.collection('menus').add(menu);
+        }
+        console.log('Default menus initialized');
+    }
+}
+
+// ===== MENU MANAGEMENT =====
+async function loadMenus() {
+    try {
+        const menusSnapshot = await db.collection('menus').get();
+        const menus = [];
+
+        menusSnapshot.forEach(doc => {
+            menus.push({ id: doc.id, ...doc.data() });
+        });
+
+        displayMenuPreview(menus);
+        displayOrderMenus(menus);
+        displayAdminMenus(menus);
+    } catch (error) {
+        console.error('Error loading menus:', error);
+    }
+}
+
+function displayMenuPreview(menus) {
+    const container = document.getElementById('menuPreviewContainer');
+    if (!container) return;
+
+    container.innerHTML = menus.map(menu => `
+        <div class="menu-card">
+            <img src="${menu.imageUrl}" alt="Menu item featuring ${menu.name} with delicious ingredients and fresh vegetables" class="menu-image">
+            <div class="menu-info">
+                <h3 class="menu-name">${menu.name}</h3>
+                <p class="menu-price">Rp ${menu.price.toLocaleString()}</p>
+                <p class="menu-description">${menu.description || ''}</p>
+            </div>
+        </div>
+    `).join('');
+}
+
+function displayOrderMenus(menus) {
+    const container = document.getElementById('orderMenuContainer');
+    if (!container) return;
+
+    container.innerHTML = menus.map(menu => `
+        <div class="menu-order-card" data-menu-id="${menu.id}">
+            <img src="${menu.imageUrl}" alt="Delicious ${menu.name} kebab with fresh toppings and premium ingredients" class="menu-image">
+            <div class="menu-info">
+                <h3 class="menu-name">${menu.name}</h3>
+                <p class="menu-price">Rp ${menu.price.toLocaleString()}</p>
+                <p class="menu-description">${menu.description || ''}</p>
+            </div>
+            <div class="menu-order-actions">
+                <div class="quantity-controls">
+                    <button class="qty-btn" onclick="updateQuantity('${menu.id}', -1)">-</button>
+                    <span class="qty-display" id="qty-${menu.id}">0</span>
+                    <button class="qty-btn" onclick="updateQuantity('${menu.id}', 1)">+</button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function displayAdminMenus(menus) {
+    const container = document.getElementById('adminMenuContainer');
+    if (!container) return;
+
+    container.innerHTML = menus.map(menu => `
+        <div class="admin-menu-card">
+            <img src="${menu.imageUrl}" alt="Admin preview of ${menu.name} kebab menu item" class="menu-image" style="width: 150px; height: 150px; object-fit: cover; border-radius: 10px;">
+            <div class="menu-info">
+                <h3>${menu.name}</h3>
+                <p><strong>Harga:</strong> Rp ${menu.price.toLocaleString()}</p>
+                <p>${menu.description || ''}</p>
+            </div>
+            <div class="admin-actions">
+                <button class="btn-danger" onclick="deleteMenu('${menu.id}')">Hapus</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+// ===== ORDER PAGE =====
+function initializeOrderPage() {
+    const orderForm = document.getElementById('orderForm');
+    if (orderForm) {
+        orderForm.addEventListener('submit', handleOrderSubmit);
+    }
+}
+
+function updateQuantity(menuId, change) {
+    const qtyElement = document.getElementById(`qty-${menuId}`);
+    let currentQty = parseInt(qtyElement.textContent);
+    currentQty = Math.max(0, currentQty + change);
+    qtyElement.textContent = currentQty;
+
+    updateCart(menuId, currentQty);
+}
+
+async function updateCart(menuId, quantity) {
+    try {
+        const menuDoc = await db.collection('menus').doc(menuId).get();
+        if (!menuDoc.exists) return;
+
+        const menuData = menuDoc.data();
+        
+        // Remove item if quantity is 0
+        if (quantity === 0) {
+            cart = cart.filter(item => item.id !== menuId);
+        } else {
+            const existingItem = cart.find(item => item.id === menuId);
+            if (existingItem) {
+                existingItem.quantity = quantity;
+            } else {
+                cart.push({
+                    id: menuId,
+                    name: menuData.name,
+                    price: menuData.price,
+                    quantity: quantity
+                });
+            }
+        }
+
+        displayCart();
+    } catch (error) {
+        console.error('Error updating cart:', error);
+    }
+}
+
+function displayCart() {
+    const cartItemsContainer = document.getElementById('cartItems');
+    const cartTotalElement = document.getElementById('cartTotal');
+
+    if (cart.length === 0) {
+        cartItemsContainer.innerHTML = '<p class="empty-cart">Keranjang kosong</p>';
+        cartTotalElement.textContent = 'Rp 0';
+        return;
+    }
+
+    cartItemsContainer.innerHTML = cart.map(item => `
+        <div class="cart-item">
+            <span>${item.name} x${item.quantity}</span>
+            <span>Rp ${(item.price * item.quantity).toLocaleString()}</span>
+        </div>
+    `).join('');
+
+    const total = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    cartTotalElement.textContent = `Rp ${total.toLocaleString()}`;
+}
+
+async function handleOrderSubmit(e) {
+    e.preventDefault();
+
+    // Prevent double submission
+    if (isSubmitting) {
+        console.log('Already submitting...');
+        return;
+    }
+
+    if (cart.length === 0) {
+        alert('Keranjang masih kosong!');
+        return;
+    }
+
+    isSubmitting = true;
+
+    const customerName = document.getElementById('customerName').value;
+    const customerAddress = document.getElementById('customerAddress').value;
+    const customerNotes = document.getElementById('customerNotes').value;
+
+    const orderData = {
+        customer: customerName,
+        address: customerAddress,
+        notes: customerNotes,
+        items: cart,
+        total: cart.reduce((sum, item) => sum + (item.price * item.quantity), 0),
+        status: 'dicatat',
+        timestamp: firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    try {
+        await db.collection('orders').add(orderData);
+        
+        alert('Pesanan berhasil dikirim!');
+        
+        // Reset form and cart
+        document.getElementById('orderForm').reset();
+        document.getElementById('customerAddress').value = 'SMAK Frateran Surabaya';
+        cart = [];
+        
+        // Reset all quantities
+        document.querySelectorAll('.qty-display').forEach(el => {
+            el.textContent = '0';
+        });
+        
+        displayCart();
+        loadOrders();
+        
+    } catch (error) {
+        console.error('Error submitting order:', error);
+        alert('Terjadi kesalahan. Silakan coba lagi.');
+    } finally {
+        // Reset flag after 2 seconds to allow retry if needed
+        setTimeout(() => {
+            isSubmitting = false;
+        }, 2000);
+    }
+}
+
+// ===== ORDERS MANAGEMENT =====
+async function loadOrders() {
+    try {
+        const ordersSnapshot = await db.collection('orders')
+            .orderBy('timestamp', 'desc')
+            .get();
+
+        const orders = [];
+        ordersSnapshot.forEach(doc => {
+            orders.push({ id: doc.id, ...doc.data() });
+        });
+
+        displayCustomerOrders(orders);
+        displayAdminOrders(orders);
+    } catch (error) {
+        console.error('Error loading orders:', error);
+    }
+}
+
+function displayCustomerOrders(orders) {
+    const container = document.getElementById('historyContainer');
+    if (!container) return;
+
+    if (orders.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: var(--gray);">Belum ada pesanan</p>';
+        return;
+    }
+
+    container.innerHTML = orders.map(order => {
+        const date = order.timestamp ? new Date(order.timestamp.toDate()).toLocaleString('id-ID') : 'Tanggal tidak tersedia';
+        const showReviewForm = order.status === 'sudah dibayar' && !order.hasReview;
+
+        return `
+            <div class="order-card">
+                <div class="order-header">
+                    <span class="order-id">#${order.id.substring(0, 8)}</span>
+                    <span class="order-status status-${order.status.replace(' ', '-')}">${order.status}</span>
+                </div>
+                <p><strong>Nama:</strong> ${order.customer}</p>
+                <p><strong>Alamat:</strong> ${order.address}</p>
+                <p><strong>Tanggal:</strong> ${date}</p>
+                ${order.notes ? `<p><strong>Catatan:</strong> ${order.notes}</p>` : ''}
+                <div class="order-items">
+                    <strong>Items:</strong>
+                    ${order.items.map(item => `
+                        <div class="order-item">
+                            <span>${item.name} x${item.quantity}</span>
+                            <span>Rp ${(item.price * item.quantity).toLocaleString()}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="order-total">
+                    Total: Rp ${order.total.toLocaleString()}
+                </div>
+                ${showReviewForm ? `
+                    <div class="review-form">
+                        <h4>Berikan Review</h4>
+                        <div class="star-rating" id="stars-${order.id}">
+                            ${[1,2,3,4,5].map(i => `<span class="star" data-rating="${i}" onclick="selectRating('${order.id}', ${i})">☆</span>`).join('')}
+                        </div>
+                        <textarea id="comment-${order.id}" class="form-textarea" placeholder="Tulis komentar Anda..." rows="3"></textarea>
+                        <button class="btn-primary" onclick="submitReview('${order.id}')">Kirim Review</button>
+                    </div>
+                ` : ''}
+            </div>
+        `;
+    }).join('');
+}
+
+function displayAdminOrders(orders) {
+    const container = document.getElementById('adminOrdersContainer');
+    if (!container) return;
+
+    if (orders.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: var(--gray);">Belum ada pesanan</p>';
+        return;
+    }
+
+    container.innerHTML = orders.map(order => {
+        const date = order.timestamp ? new Date(order.timestamp.toDate()).toLocaleString('id-ID') : 'Tanggal tidak tersedia';
+
+        return `
+            <div class="admin-order-card">
+                <div class="order-header">
+                    <span class="order-id">#${order.id.substring(0, 8)}</span>
+                    <select class="status-selector" onchange="updateOrderStatus('${order.id}', this.value)">
+                        <option value="dicatat" ${order.status === 'dicatat' ? 'selected' : ''}>Dicatat</option>
+                        <option value="dibuat" ${order.status === 'dibuat' ? 'selected' : ''}>Dibuat</option>
+                        <option value="sudah dibayar" ${order.status === 'sudah dibayar' ? 'selected' : ''}>Sudah Dibayar</option>
+                    </select>
+                </div>
+                <p><strong>Nama:</strong> ${order.customer}</p>
+                <p><strong>Alamat:</strong> ${order.address}</p>
+                <p><strong>Tanggal:</strong> ${date}</p>
+                ${order.notes ? `<p><strong>Catatan:</strong> ${order.notes}</p>` : ''}
+                <div class="order-items">
+                    <strong>Items:</strong>
+                    ${order.items.map(item => `
+                        <div class="order-item">
+                            <span>${item.name} x${item.quantity}</span>
+                            <span>Rp ${(item.price * item.quantity).toLocaleString()}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="order-total">
+                    Total: Rp ${order.total.toLocaleString()}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+    try {
+        await db.collection('orders').doc(orderId).update({
+            status: newStatus
+        });
+        loadOrders();
+    } catch (error) {
+        console.error('Error updating order status:', error);
+        alert('Gagal mengubah status');
+    }
+}
+
+// ===== REVIEWS MANAGEMENT =====
+let selectedRating = 0;
+
+function selectRating(orderId, rating) {
+    selectedRating = rating;
+    const stars = document.querySelectorAll(`#stars-${orderId} .star`);
+    stars.forEach((star, index) => {
+        if (index < rating) {
+            star.textContent = '★';
+            star.classList.add('active');
+        } else {
+            star.textContent = '☆';
+            star.classList.remove('active');
+        }
+    });
+}
+
+async function submitReview(orderId) {
+    const comment = document.getElementById(`comment-${orderId}`).value;
+
+    if (selectedRating === 0) {
+        alert('Silakan pilih rating bintang');
+        return;
+    }
+
+    if (!comment.trim()) {
+        alert('Silakan tulis komentar');
+        return;
+    }
+
+    try {
+        await db.collection('reviews').add({
+            orderId: orderId,
+            rating: selectedRating,
+            comment: comment,
+            timestamp: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+        await db.collection('orders').doc(orderId).update({
+            hasReview: true
+        });
+
+        alert('Review berhasil dikirim!');
+        selectedRating = 0;
+        loadOrders();
+        loadReviews();
+    } catch (error) {
+        console.error('Error submitting review:', error);
+        alert('Gagal mengirim review');
+    }
+}
+
+async function loadReviews() {
+    try {
+        const reviewsSnapshot = await db.collection('reviews')
+            .orderBy('timestamp', 'desc')
+            .get();
+
+        const reviews = [];
+        reviewsSnapshot.forEach(doc => {
+            reviews.push({ id: doc.id, ...doc.data() });
+        });
+
+        displayHomeReviews(reviews);
+        displayAdminReviews(reviews);
+    } catch (error) {
+        console.error('Error loading reviews:', error);
+    }
+}
+
+function displayHomeReviews(reviews) {
+    const container = document.getElementById('reviewsContainer');
+    if (!container) return;
+
+    if (reviews.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: var(--gray); padding: 2rem;">Belum ada review</p>';
+        return;
+    }
+
+    // Duplicate reviews for seamless marquee
+    const duplicatedReviews = [...reviews, ...reviews];
+
+    container.innerHTML = duplicatedReviews.map(review => `
+        <div class="review-card">
+            <div class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)}</div>
+            <p class="review-comment">"${review.comment}"</p>
+        </div>
+    `).join('');
+}
+
+function displayAdminReviews(reviews) {
+    const container = document.getElementById('adminReviewsContainer');
+    if (!container) return;
+
+    if (reviews.length === 0) {
+        container.innerHTML = '<p style="text-align: center; color: var(--gray);">Belum ada review</p>';
+        return;
+    }
+
+    container.innerHTML = reviews.map(review => {
+        const date = review.timestamp ? new Date(review.timestamp.toDate()).toLocaleString('id-ID') : 'Tanggal tidak tersedia';
+
+        return `
+            <div class="admin-review-card">
+                <div class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5-review.rating)}</div>
+                <p><strong>Komentar:</strong> ${review.comment}</p>
+                <p><strong>Tanggal:</strong> ${date}</p>
+                <button class="btn-danger" onclick="deleteReview('${review.id}')">Hapus</button>
+            </div>
+        `;
+    }).join('');
+}
+
+async function deleteReview(reviewId) {
+    if (!confirm('Yakin ingin menghapus review ini?')) return;
+
+    try {
+        await db.collection('reviews').doc(reviewId).delete();
+        loadReviews();
+    } catch (error) {
+        console.error('Error deleting review:', error);
+        alert('Gagal menghapus review');
+    }
+}
+
+// ===== ADMIN CONSOLE =====
+function initializeAdminLogin() {
+    const loginForm = document.getElementById('adminLoginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', handleAdminLogin);
+    }
+}
+
+function handleAdminLogin(e) {
+    e.preventDefault();
+    const password = document.getElementById('adminPassword').value;
+    const errorElement = document.getElementById('loginError');
+
+    if (password === ADMIN_PASSWORD) {
+        isAdmin = true;
+        document.getElementById('adminLoginSection').style.display = 'none';
+        document.getElementById('adminDashboard').style.display = 'block';
+        loadStatistics();
+    } else {
+        errorElement.textContent = 'Password salah';
+        setTimeout(() => {
+            errorElement.textContent = '';
+        }, 3000);
+    }
+}
+
+function initializeAdminDashboard() {
+    // Logout
+    const logoutBtn = document.getElementById('adminLogout');
+    if (logoutBtn) {
+        logoutBtn.addEventListener('click', () => {
+            isAdmin = false;
+            document.getElementById('adminLoginSection').style.display = 'block';
+            document.getElementById('adminDashboard').style.display = 'none';
+            document.getElementById('adminPassword').value = '';
+        });
+    }
+
+    // Tabs
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const targetTab = btn.getAttribute('data-tab');
+            
+            // Remove active from all tabs
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            // Add active to target
+            btn.classList.add('active');
+            document.getElementById(`${targetTab}Tab`).classList.add('active');
+        });
+    });
+
+    // Clear history
+    const clearHistoryBtn = document.getElementById('clearHistory');
+    if (clearHistoryBtn) {
+        clearHistoryBtn.addEventListener('click', clearOrderHistory);
+    }
+
+    // Menu management
+    const addMenuBtn = document.getElementById('addMenuBtn');
+    const cancelMenuBtn = document.getElementById('cancelMenuForm');
+    const menuForm = document.getElementById('menuForm');
+
+    if (addMenuBtn) {
+        addMenuBtn.addEventListener('click', () => {
+            document.getElementById('addMenuForm').style.display = 'block';
+        });
+    }
+
+    if (cancelMenuBtn) {
+        cancelMenuBtn.addEventListener('click', () => {
+            document.getElementById('addMenuForm').style.display = 'none';
+            menuForm.reset();
+        });
+    }
+
+    if (menuForm) {
+        menuForm.addEventListener('submit', handleAddMenu);
+    }
+
+    // Background settings
+    const saveBackgroundBtn = document.getElementById('saveBackground');
+    if (saveBackgroundBtn) {
+        saveBackgroundBtn.addEventListener('click', saveBackgroundSetting);
+    }
+}
+
+async function clearOrderHistory() {
+    if (!confirm('Yakin ingin menghapus semua riwayat pesanan?')) return;
+
+    try {
+        const ordersSnapshot = await db.collection('orders').get();
+        const batch = db.batch();
+
+        ordersSnapshot.forEach(doc => {
+            batch.delete(doc.ref);
+        });
+
+        await batch.commit();
+        loadOrders();
+        alert('Riwayat berhasil dihapus');
+    } catch (error) {
+        console.error('Error clearing history:', error);
+        alert('Gagal menghapus riwayat');
+    }
+}
+
+async function handleAddMenu(e) {
+    e.preventDefault();
+
+    const name = document.getElementById('menuName').value;
+    const price = parseInt(document.getElementById('menuPrice').value);
+    const description = document.getElementById('menuDescription').value;
+    const imageUrl = document.getElementById('menuImage').value;
+
+    try {
+        await db.collection('menus').add({
+            name: name,
+            price: price,
+            description: description,
+            imageUrl: imageUrl
+        });
+
+        alert('Menu berhasil ditambahkan');
+        document.getElementById('addMenuForm').style.display = 'none';
+        document.getElementById('menuForm').reset();
+        loadMenus();
+    } catch (error) {
+        console.error('Error adding menu:', error);
+        alert('Gagal menambahkan menu');
+    }
+}
+
+async function deleteMenu(menuId) {
+    if (!confirm('Yakin ingin menghapus menu ini?')) return;
+
+    try {
+        await db.collection('menus').doc(menuId).delete();
+        loadMenus();
+        alert('Menu berhasil dihapus');
+    } catch (error) {
+        console.error('Error deleting menu:', error);
+        alert('Gagal menghapus menu');
+    }
+}
+
+async function saveBackgroundSetting() {
+    const backgroundUrl = document.getElementById('homeBackground').value;
+
+    if (!backgroundUrl) {
+        alert('Silakan masukkan URL background');
+        return;
+    }
+
+    try {
+        await db.collection('settings').doc('home').set({
+            backgroundUrl: backgroundUrl
+        });
+
+        // Apply background
+        document.querySelector('.hero-section').style.backgroundImage = `linear-gradient(rgba(255,107,53,0.8), rgba(247,147,30,0.8)), url(${backgroundUrl})`;
+        document.querySelector('.hero-section').style.backgroundSize = 'cover';
+        document.querySelector('.hero-section').style.backgroundPosition = 'center';
+
+        alert('Background berhasil diubah');
+    } catch (error) {
+        console.error('Error saving background:', error);
+        alert('Gagal menyimpan background');
+    }
+}
+
+// ===== STATISTICS =====
+async function loadStatistics() {
+    try {
+        const ordersSnapshot = await db.collection('orders').get();
+        const menuStats = {};
+
+        ordersSnapshot.forEach(doc => {
+            const order = doc.data();
+            order.items.forEach(item => {
+                if (!menuStats[item.name]) {
+                    menuStats[item.name] = 0;
+                }
+                menuStats[item.name] += item.quantity;
+            });
+        });
+
+        // Sort by quantity
+        const sortedStats = Object.entries(menuStats)
+            .sort((a, b) => b[1] - a[1])
+            .map(([name, quantity]) => ({ name, quantity }));
+
+        displayStatistics(sortedStats);
+    } catch (error) {
+        console.error('Error loading statistics:', error);
+    }
+}
+
+function displayStatistics(stats) {
+    if (stats.length === 0) {
+        document.getElementById('statsLegend').innerHTML = '<p style="text-align: center; color: var(--gray);">Belum ada data penjualan</p>';
+        return;
+    }
+
+    // Draw pie chart
+    const canvas = document.getElementById('salesChart');
+    const ctx = canvas.getContext('2d');
+    const centerX = canvas.width / 2;
+    const centerY = canvas.height / 2;
+    const radius = 150;
+
+    const total = stats.reduce((sum, item) => sum + item.quantity, 0);
+    const colors = ['#ff6b35', '#f7931e', '#ffc837', '#00b894', '#74b9ff', '#a29bfe'];
+
+    let currentAngle = -Math.PI / 2;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    stats.forEach((item, index) => {
+        const sliceAngle = (item.quantity / total) * 2 * Math.PI;
+
+        ctx.beginPath();
+        ctx.moveTo(centerX, centerY);
+        ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+        ctx.closePath();
+        ctx.fillStyle = colors[index % colors.length];
+        ctx.fill();
+
+        currentAngle += sliceAngle;
+    });
+
+    // Display legend
+    const legendContainer = document.getElementById('statsLegend');
+    legendContainer.innerHTML = stats.map((item, index) => `
+        <div class="legend-item">
+            <div class="legend-color" style="background: ${colors[index % colors.length]}"></div>
+            <span class="legend-label">${item.name}</span>
+            <span class="legend-value">${item.quantity} pcs</span>
+        </div>
+    `).join('');
+}

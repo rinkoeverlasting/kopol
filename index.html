@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KebaByte - Official Website</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">🌯 KebaByte</div>
+            <ul class="nav-menu">
+                <li><a href="#home" class="nav-link active">Home</a></li>
+                <li><a href="#order" class="nav-link">Pesan Sekarang</a></li>
+                <li><a href="#history" class="nav-link">List Pesanan</a></li>
+                <li><a href="#help" class="nav-link">Help</a></li>
+                <li><a href="#admin" class="nav-link">Admin</a></li>
+            </ul>
+            <div class="nav-toggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="main-container">
+        
+        <!-- HOME PAGE -->
+        <section id="home" class="page active">
+            <div class="hero-section">
+                <div class="hero-content">
+                    <h1 class="hero-title">Selamat datang di Official KebaByte website by Kelompok 5 PKWU A</h1>
+                    <p class="hero-subtitle">Silahkan melihat menu dibawah dan ke halaman Pesan Sekarang untuk memesan</p>
+                    <div class="address-display">
+                        <span class="address-icon">📍</span>
+                        <span class="address-text">SMAK Frateran Surabaya</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Preview -->
+            <div class="menu-preview-section">
+                <h2 class="section-title">Menu Kami</h2>
+                <div id="menuPreviewContainer" class="menu-preview-grid">
+                    <!-- Menu cards will be inserted here -->
+                </div>
+            </div>
+
+            <!-- Reviews Marquee -->
+            <div class="reviews-section">
+                <h2 class="section-title">Kata Mereka</h2>
+                <div class="reviews-marquee">
+                    <div id="reviewsContainer" class="reviews-track">
+                        <!-- Review cards will be inserted here -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ORDER PAGE -->
+        <section id="order" class="page">
+            <div class="page-content">
+                <h1 class="page-title">Pesan Sekarang</h1>
+                
+                <div class="order-layout">
+                    <!-- Menu List -->
+                    <div class="menu-list-section">
+                        <h2 class="subsection-title">Pilih Menu</h2>
+                        <div id="orderMenuContainer" class="menu-order-grid">
+                            <!-- Menu items will be inserted here -->
+                        </div>
+                    </div>
+
+                    <!-- Cart & Form -->
+                    <div class="cart-section">
+                        <div class="cart-card">
+                            <h3 class="cart-title">Keranjang</h3>
+                            <div id="cartItems" class="cart-items">
+                                <p class="empty-cart">Keranjang kosong</p>
+                            </div>
+                            <div class="cart-total">
+                                <span>Total:</span>
+                                <span id="cartTotal" class="cart-total-price">Rp 0</span>
+                            </div>
+                        </div>
+
+                        <div class="order-form-card">
+                            <h3 class="form-title">Detail Pesanan</h3>
+                            <form id="orderForm">
+                                <div class="form-group">
+                                    <label class="form-label">Nama Pembeli</label>
+                                    <input type="text" id="customerName" class="form-input" required>
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Alamat/Kelas</label>
+                                    <input type="text" id="customerAddress" class="form-input" value="SMAK Frateran Surabaya">
+                                </div>
+                                <div class="form-group">
+                                    <label class="form-label">Catatan/Request</label>
+                                    <textarea id="customerNotes" class="form-textarea" rows="3"></textarea>
+                                </div>
+                                <button type="submit" class="btn-primary btn-submit">Kirim Pesanan</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- HISTORY PAGE -->
+        <section id="history" class="page">
+            <div class="page-content">
+                <h1 class="page-title">List Pesanan</h1>
+                <div id="historyContainer" class="orders-list">
+                    <!-- Orders will be inserted here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- HELP PAGE -->
+        <section id="help" class="page">
+            <div class="page-content">
+                <h1 class="page-title">Butuh Bantuan?</h1>
+                <div class="help-content">
+                    <div class="contact-card">
+                        <div class="contact-icon">📱</div>
+                        <h3>WhatsApp</h3>
+                        <p>+62 823 3199 3331</p>
+                        <a href="https://wa.me/6282331993331" target="_blank" class="btn-secondary">Hubungi Kami</a>
+                    </div>
+                    <div class="contact-card">
+                        <div class="contact-icon">📷</div>
+                        <h3>Instagram</h3>
+                        <p>@kebabyte</p>
+                        <a href="https://instagram.com/kebabyte" target="_blank" class="btn-secondary">Follow Kami</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ADMIN PAGE -->
+        <section id="admin" class="page">
+            <div id="adminLoginSection" class="admin-login">
+                <div class="login-card">
+                    <h2 class="login-title">Admin Console</h2>
+                    <form id="adminLoginForm">
+                        <div class="form-group">
+                            <input type="password" id="adminPassword" class="form-input" placeholder="Masukkan password admin">
+                        </div>
+                        <button type="submit" class="btn-primary">Login</button>
+                        <p id="loginError" class="error-message"></p>
+                    </form>
+                </div>
+            </div>
+
+            <div id="adminDashboard" class="admin-dashboard" style="display: none;">
+                <div class="admin-header">
+                    <h1 class="page-title">Admin Console</h1>
+                    <button id="adminLogout" class="btn-secondary">Logout</button>
+                </div>
+
+                <!-- Admin Tabs -->
+                <div class="admin-tabs">
+                    <button class="tab-btn active" data-tab="orders">Kelola Pesanan</button>
+                    <button class="tab-btn" data-tab="menu">Kelola Menu</button>
+                    <button class="tab-btn" data-tab="stats">Statistik</button>
+                    <button class="tab-btn" data-tab="reviews">Kelola Review</button>
+                    <button class="tab-btn" data-tab="settings">Pengaturan</button>
+                </div>
+
+                <!-- Tab Content: Orders -->
+                <div id="ordersTab" class="tab-content active">
+                    <div class="admin-actions">
+                        <button id="clearHistory" class="btn-danger">Clear All History</button>
+                    </div>
+                    <div id="adminOrdersContainer" class="admin-orders-list">
+                        <!-- Orders will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Tab Content: Menu -->
+                <div id="menuTab" class="tab-content">
+                    <div class="admin-actions">
+                        <button id="addMenuBtn" class="btn-primary">Tambah Menu Baru</button>
+                    </div>
+                    <div id="addMenuForm" class="admin-form" style="display: none;">
+                        <h3>Tambah Menu</h3>
+                        <form id="menuForm">
+                            <div class="form-group">
+                                <label class="form-label">Nama Menu</label>
+                                <input type="text" id="menuName" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Harga</label>
+                                <input type="number" id="menuPrice" class="form-input" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Deskripsi</label>
+                                <textarea id="menuDescription" class="form-textarea" rows="3"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">URL Gambar</label>
+                                <input type="url" id="menuImage" class="form-input" placeholder="https://placehold.co/400x300" required>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn-primary">Simpan Menu</button>
+                                <button type="button" id="cancelMenuForm" class="btn-secondary">Batal</button>
+                            </div>
+                        </form>
+                    </div>
+                    <div id="adminMenuContainer" class="admin-menu-list">
+                        <!-- Menu items will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Tab Content: Statistics -->
+                <div id="statsTab" class="tab-content">
+                    <h3 class="subsection-title">Statistik Penjualan</h3>
+                    <div class="stats-container">
+                        <div class="chart-container">
+                            <canvas id="salesChart" width="400" height="400"></canvas>
+                        </div>
+                        <div id="statsLegend" class="stats-legend">
+                            <!-- Legend will be inserted here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Content: Reviews -->
+                <div id="reviewsTab" class="tab-content">
+                    <h3 class="subsection-title">Kelola Review</h3>
+                    <div id="adminReviewsContainer" class="admin-reviews-list">
+                        <!-- Reviews will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Tab Content: Settings -->
+                <div id="settingsTab" class="tab-content">
+                    <h3 class="subsection-title">Pengaturan Website</h3>
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label class="form-label">Background Home (URL)</label>
+                            <input type="url" id="homeBackground" class="form-input" placeholder="https://placehold.co/1920x1080">
+                        </div>
+                        <button id="saveBackground" class="btn-primary">Simpan Background</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+  apiKey: "AIzaSyBA-3tkVr0M2U3ZWfPO74c0lwO4PC00Co8",
+  authDomain: "kebebebett-pkwu.firebaseapp.com",
+  projectId: "kebebebett-pkwu",
+  storageBucket: "kebebebett-pkwu.firebasestorage.app",
+  messagingSenderId: "126278247954",
+  appId: "1:126278247954:web:39b19054487c84fc3c1acb",
+  measurementId: "G-Q0Y80SCXXL"
+};
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+    </script>
+
+    <script src="script.js"></script>
+</body>
+</html>
